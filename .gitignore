@@ -17,11 +17,16 @@ env/
 # Testing and coverage
 .pytest_cache/
 .coverage
+.coverage.*
 htmlcov/
+.tox/
+.nox/
 
 # IDE and editor files
 .vscode/
 .idea/
+*.swp
+*.swo
 
 # Logs
 *.log
@@ -41,6 +46,24 @@ dist/
 *.tmp
 *.bak
 
-# Downloaded models and datasets
-models/
-datasets/
+# Downloaded machine learning models and datasets
+/models/
+/datasets/
+.cache/
+huggingface/
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Docker persistent database data
+postgres_data/
+redis_data/
+qdrant_data/
+
+# Local database files
+*.db
+*.sqlite3
+
+# Python tools
+.mypy_cache/
+.ruff_cache/
