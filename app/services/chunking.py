@@ -3,19 +3,15 @@ def fixed_size_chunking(
     chunk_size: int = 500,
     chunk_overlap: int = 50,
 ) -> list[str]:
-    """
-    Split text into fixed-size character chunks.
+    """Split text into fixed-size overlapping chunks."""
 
-    Consecutive chunks share a specified overlap.
-    """
     if chunk_size <= 0:
         raise ValueError("chunk_size must be greater than zero.")
 
-    if chunk_overlap < 0:
-        raise ValueError("chunk_overlap cannot be negative.")
-
-    if chunk_overlap >= chunk_size:
-        raise ValueError("chunk_overlap must be smaller than chunk_size.")
+    if chunk_overlap < 0 or chunk_overlap >= chunk_size:
+        raise ValueError(
+            "chunk_overlap must be non-negative and smaller than chunk_size."
+        )
 
     text = text.strip()
 
@@ -23,16 +19,13 @@ def fixed_size_chunking(
         return []
 
     chunks = []
-    start = 0
     step = chunk_size - chunk_overlap
 
-    while start < len(text):
+    for start in range(0, len(text), step):
         chunk = text[start : start + chunk_size].strip()
 
         if chunk:
             chunks.append(chunk)
-
-        start += step
 
     return chunks
 
@@ -44,19 +37,19 @@ def recursive_character_chunking(
     separators: list[str] | None = None,
 ) -> list[str]:
     """
-    Split text recursively using natural text boundaries.
+    Split text recursively using natural boundaries.
 
-    Prioritizes paragraphs, then lines, sentences, words,
+    Prioritizes paragraphs, lines, sentences, words,
     and finally individual characters.
     """
+
     if chunk_size <= 0:
         raise ValueError("chunk_size must be greater than zero.")
 
-    if chunk_overlap < 0:
-        raise ValueError("chunk_overlap cannot be negative.")
-
-    if chunk_overlap >= chunk_size:
-        raise ValueError("chunk_overlap must be smaller than chunk_size.")
+    if chunk_overlap < 0 or chunk_overlap >= chunk_size:
+        raise ValueError(
+            "chunk_overlap must be non-negative and smaller than chunk_size."
+        )
 
     if separators is None:
         separators = ["\n\n", "\n", ". ", " ", ""]
@@ -69,45 +62,43 @@ def recursive_character_chunking(
     if len(text) <= chunk_size:
         return [text]
 
-    separator = separators[-1]
-    remaining_separators = []
-
-    for index, candidate in enumerate(separators):
-        if candidate == "" or candidate in text:
-            separator = candidate
-            remaining_separators = separators[index + 1 :]
-            break
+    separator = next(
+        (item for item in separators if item == "" or item in text),
+        "",
+    )
 
     if separator:
-        splits = text.split(separator)
+        pieces = text.split(separator)
     else:
-        splits = list(text)
+        pieces = list(text)
 
-    final_chunks = []
-    current_chunk = ""
+    chunks = []
+    current = ""
 
-    for split in splits:
-        piece = split.strip()
+    for piece in pieces:
+        piece = piece.strip()
 
         if not piece:
             continue
 
         if len(piece) > chunk_size:
-            if current_chunk:
-                final_chunks.append(current_chunk)
-                current_chunk = ""
+            if current:
+                chunks.append(current)
+                current = ""
 
-            if remaining_separators:
-                final_chunks.extend(
+            remaining = separators[separators.index(separator) + 1 :]
+
+            if remaining:
+                chunks.extend(
                     recursive_character_chunking(
                         piece,
                         chunk_size,
                         chunk_overlap,
-                        remaining_separators,
+                        remaining,
                     )
                 )
             else:
-                final_chunks.extend(
+                chunks.extend(
                     fixed_size_chunking(
                         piece,
                         chunk_size,
@@ -117,25 +108,52 @@ def recursive_character_chunking(
 
             continue
 
-        candidate_chunk = (
-            f"{current_chunk}{separator}{piece}"
-            if current_chunk and separator
-            else f"{current_chunk}{piece}"
+        candidate = (
+            f"{current}{separator}{piece}"
+            if current and separator
+            else f"{current}{piece}"
         )
 
-        if len(candidate_chunk) <= chunk_size:
-            current_chunk = candidate_chunk
+        if len(candidate) <= chunk_size:
+            current = candidate
         else:
-            if current_chunk:
-                final_chunks.append(current_chunk)
+            if current:
+                chunks.append(current)
 
-            overlap = current_chunk[-chunk_overlap:] if chunk_overlap else ""
-            current_chunk = f"{overlap}{separator}{piece}".strip()
+            overlap = current[-chunk_overlap:] if chunk_overlap else ""
 
-            if len(current_chunk) > chunk_size:
-                current_chunk = piece
+            current = f"{overlap}{separator}{piece}".strip()
 
-    if current_chunk:
-        final_chunks.append(current_chunk)
+            if len(current) > chunk_size:
+                current = piece
 
-    return [chunk for chunk in final_chunks if chunk]
+    if current:
+        chunks.append(current)
+
+    # Remove accidental duplicates while preserving order.
+    return list(dict.fromkeys(chunks))
+
+
+def chunk_text(
+    text: str,
+    strategy: str = "recursive",
+    chunk_size: int = 500,
+    chunk_overlap: int = 50,
+) -> list[str]:
+    """Choose the requested chunking strategy."""
+
+    if strategy == "fixed":
+        return fixed_size_chunking(
+            text,
+            chunk_size,
+            chunk_overlap,
+        )
+
+    if strategy == "recursive":
+        return recursive_character_chunking(
+            text,
+            chunk_size,
+            chunk_overlap,
+        )
+
+    raise ValueError("Invalid chunking strategy. Use 'fixed' or 'recursive'.")

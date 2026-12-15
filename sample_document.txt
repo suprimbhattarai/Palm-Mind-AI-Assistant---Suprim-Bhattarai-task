@@ -1,0 +1,10 @@
+Palm Mind AI Assistant is an intelligent document processing application.
+
+It uses FastAPI for backend APIs.
+Sentence Transformers generate embeddings.
+Qdrant stores document vectors.
+PostgreSQL stores document metadata.
+Redis manages conversational memory.
+Google Gemini generates context-aware responses.
+
+
