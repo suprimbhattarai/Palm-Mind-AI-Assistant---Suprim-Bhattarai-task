@@ -5,89 +5,86 @@ An AI-powered backend application built with **FastAPI** that combines document 
 ## Features
 
 ### 1. Document Ingestion
-- Upload PDF and TXT documents through a REST API.
+- Upload PDF and TXT documents.
 - Extract text using PyMuPDF.
-- Supports fixed-size and recursive character chunking.
-- Generate embeddings using Sentence Transformers (`all-MiniLM-L6-v2`).
-- Store document vectors and chunk metadata in Qdrant.
+- Choose between Fixed-Size and Recursive Character Chunking.
+- Generate 384-dimensional embeddings using `all-MiniLM-L6-v2`.
+- Store document chunks and vector embeddings in Qdrant.
 - Store document metadata in PostgreSQL.
-- Enforces a 10 MB upload limit.
+- Enforce a 10 MB upload limit and validate file types.
 
 ### 2. Conversational RAG
 - Ask questions about uploaded documents.
 - Retrieve relevant chunks using Qdrant similarity search.
-- Generate context-aware responses using Google Gemini.
-- Manually implemented retrieval and prompt construction without `RetrievalQAChain`.
-- Returns source information with answers.
+- Generate context-aware answers using Google Gemini.
+- Include conversation history when constructing prompts.
+- Return relevant document sources with answers.
 
 ### 3. Conversational Memory
-- Redis-based session memory.
-- Supports multi-turn conversations.
-- Maintains separate conversation sessions.
-- Stores temporary interview booking information.
+- Maintain separate conversation sessions.
+- Store chat history in Redis.
+- Support multi-turn conversations.
+- Automatically expire inactive session data.
 
 ### 4. Intelligent Interview Scheduling
-- Detects interview booking intent.
-- Collects candidate name, email, date, and time.
-- Requests missing information through follow-up messages.
-- Validates booking details using Pydantic.
-- Requests confirmation before saving.
-- Stores confirmed bookings in PostgreSQL.
-- Uses an idempotency identifier to prevent duplicate bookings when a confirmation is retried.
+- Identify interview booking intent through Gemini.
+- Collect candidate name, email, date, and time.
+- Ask follow-up questions when information is missing.
+- Validate booking information using Pydantic.
+- Request confirmation before saving a booking.
+- Store confirmed bookings in PostgreSQL.
+- Use idempotency protection to prevent duplicate bookings.
 
 ## Technology Stack
 
 | Component | Technology |
 |---|---|
 | Backend | Python, FastAPI |
-| LLM | Google Gemini |
+| LLM | Google Gemini API |
 | Embeddings | Sentence Transformers |
 | Embedding Model | all-MiniLM-L6-v2 |
 | Vector Database | Qdrant |
 | Relational Database | PostgreSQL |
 | ORM | SQLAlchemy |
 | Conversational Memory | Redis |
-| Document Processing | PyMuPDF |
+| Document Extraction | PyMuPDF |
 | Validation | Pydantic |
-| Infrastructure | Docker Compose |
+| Containerization | Docker, Docker Compose |
 | Testing | Pytest, HTTPX |
 
 ## Architecture
 
 ```text
-                 Client
-                   |
-                   v
-             FastAPI Backend
-              /          \
-             /            \
-     Documents API       Chat API
-          |                  |
-          v                  v
-   Document Processing   Booking Intent
-          |              Detection
-          v                  |
-    Text Extraction          v
-          |             Booking Service
-          v                  |
-       Chunking              v
-          |             PostgreSQL
-          v
-      Embeddings
-          |
-          v
-        Qdrant
+                    Client
+                      |
+                      v
+                FastAPI Backend
+                 /           \
+                /             \
+       Document API          Chat API
+            |                    |
+            v                    v
+      Text Extraction       Booking Intent
+            |                    |
+            v                    v
+        Chunking           Booking Validation
+            |                    |
+            v                    v
+        Embeddings          PostgreSQL
+            |
+            v
+          Qdrant
 
 Chat API
    |
-   +---- Redis (Conversation Memory)
+   +---- Redis (Conversation History)
    |
-   +---- RAG Service
-             |
-             +---- Qdrant Retrieval
-             |
-             +---- Gemini API
+   +---- Qdrant (Similarity Search)
+   |
+   +---- Gemini API (Answer Generation)
 ```
+
+The RAG pipeline is implemented manually: the application retrieves relevant chunks from Qdrant, builds a prompt using the retrieved context and conversation history, and sends it to Gemini. It does not use `RetrievalQAChain`.
 
 ## Project Structure
 
@@ -95,16 +92,13 @@ Chat API
 Palm Mind Intern/
 │
 ├── app/
-│   ├── main.py
-│   │
 │   ├── core/
 │   │   ├── config.py
 │   │   └── database.py
 │   │
 │   ├── models/
 │   │   ├── booking.py
-│   │   ├── document.py
-│   │   └── __init__.py
+│   │   └── document.py
 │   │
 │   ├── routes/
 │   │   ├── chat.py
@@ -126,55 +120,51 @@ Palm Mind Intern/
 │   │   ├── text_extractor.py
 │   │   └── vector_service.py
 │   │
-│   └── tests/
-│       ├── test_booking.py
-│       ├── test_booking_database.py
-│       ├── test_chat.py
-│       ├── test_chunking.py
-│       ├── test_documents.py
-│       ├── test_document_processing.py
-│       └── test_embeddings.py
+│   ├── tests/
+│   │   ├── test_booking.py
+│   │   ├── test_booking_database.py
+│   │   ├── test_chat.py
+│   │   ├── test_chunking.py
+│   │   ├── test_documents.py
+│   │   ├── test_document_processing.py
+│   │   └── test_embeddings.py
+│   │
+│   └── main.py
 │
-├── .dockerignore
 ├── .env.example
 ├── .gitignore
-├── docker-compose.yml
+├── .dockerignore
 ├── Dockerfile
-├── README.md
+├── docker-compose.yml
 ├── requirements.txt
-└── sample_document.txt
+└── README.md
 ```
 
-## Prerequisites
+## Requirements
 
-- Python 3.11 or newer
+- Python 3.11 or later
 - Docker Desktop
 - Google Gemini API key
-- Git (for version control)
 
 ## Installation and Setup
 
 ### 1. Clone the repository
 
 ```bash
-git clone <your-github-repository-url>
-cd <repository-folder>
+git clone YOUR_GITHUB_REPOSITORY_URL
+cd Palm-Mind-Intern
 ```
 
 ### 2. Create a virtual environment
 
-Windows:
-
-```cmd
-python -m venv venv
-venv\Scripts\activate
-```
-
-Linux/macOS:
-
 ```bash
 python -m venv venv
-source venv/bin/activate
+```
+
+Activate it on Windows:
+
+```cmd
+venv\Scripts\activate
 ```
 
 ### 3. Install dependencies
@@ -185,22 +175,60 @@ pip install -r requirements.txt
 
 ### 4. Configure environment variables
 
-Create a `.env` file using `.env.example` as a template.
+Create a local `.env` file based on `.env.example`.
 
-Windows:
+Configure the following variables:
 
-```cmd
-copy .env.example .env
+```env
+APP_NAME=Palm Mind AI Assistant
+APP_ENV=development
+DEBUG=True
+
+GEMINI_API_KEY=your_gemini_api_key
+GEMINI_MODEL=gemini-3.5-flash-lite
+
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=your_password
+POSTGRES_DB=palm_mind_db
+POSTGRES_HOST=localhost
+POSTGRES_PORT=5433
+
+REDIS_HOST=localhost
+REDIS_PORT=6379
+REDIS_DB=0
+
+QDRANT_HOST=localhost
+QDRANT_PORT=6333
+QDRANT_COLLECTION=palm_mind_documents
+
+EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
+EMBEDDING_DIMENSION=384
+
+CHUNK_SIZE=500
+CHUNK_OVERLAP=50
+TOP_K_RESULTS=5
 ```
 
-Configure your actual Gemini API key and PostgreSQL password in `.env`.
-
-Important: Never commit `.env` or expose your API keys publicly.
+Never commit `.env` or expose API keys publicly.
 
 ### 5. Start infrastructure services
 
 ```bash
 docker compose up -d postgres redis qdrant
+```
+
+### 6. Start the FastAPI application
+
+```bash
+uvicorn app.main:app --reload
+```
+
+## Running with Docker Compose
+
+To build and start all services:
+
+```bash
+docker compose up --build -d
 ```
 
 Check service status:
@@ -209,81 +237,40 @@ Check service status:
 docker compose ps
 ```
 
-### 6. Run the FastAPI application
+View API logs:
 
 ```bash
-uvicorn app.main:app --reload
+docker compose logs api --tail 100
 ```
-
-The API will be available at:
-
-```text
-http://127.0.0.1:8000
-```
-
-### 7. Run the complete application using Docker
-
-Alternatively, run all four services, including the API:
-
-```bash
-docker compose up --build -d
-```
-
-View logs:
-
-```bash
-docker compose logs -f api
-```
-
-Stop the services:
-
-```bash
-docker compose down
-```
-
-Docker volumes are retained when using the command above. Use `docker compose down -v` only if you intentionally want to delete the persisted database and vector data.
 
 ## API Documentation
 
-FastAPI Swagger documentation:
+Once the application is running, open:
 
-```text
-http://127.0.0.1:8000/docs
-```
+- Swagger UI: http://127.0.0.1:8000/docs
+- ReDoc: http://127.0.0.1:8000/redoc
+- Health Check: http://127.0.0.1:8000/health
 
-Alternative ReDoc documentation:
+### 1. Health Check
 
-```text
-http://127.0.0.1:8000/redoc
-```
+**GET** `/health`
 
-### Available Endpoints
+Checks whether the application is running.
 
-| Method | Endpoint | Description |
+### 2. Upload a Document
+
+**POST** `/documents/upload`
+
+Content type: `multipart/form-data`
+
+Parameters:
+
+| Parameter | Type | Description |
 |---|---|---|
-| GET | `/` | Application welcome endpoint |
-| GET | `/health` | Application health check |
-| POST | `/documents/upload` | Upload and process a document |
-| POST | `/chat/` | Conversational RAG and interview scheduling |
+| file | File | PDF or TXT document |
+| chunking_strategy | String | `fixed` or `recursive` |
 
-### 1. Upload a Document
-
-**Endpoint**
-
-```http
-POST /documents/upload
-```
-
-**Form fields**
-
-| Field | Type | Description |
-|---|---|---|
-| `file` | File | PDF or TXT document |
-| `chunking_strategy` | String | `fixed` or `recursive` |
-
-The default chunking strategy is `recursive`.
-
-**Example using curl**
+Example:
 
 ```bash
 curl -X POST "http://127.0.0.1:8000/documents/upload" \
@@ -291,230 +278,87 @@ curl -X POST "http://127.0.0.1:8000/documents/upload" \
   -F "chunking_strategy=recursive"
 ```
 
-You can also select fixed-size chunking:
+Maximum supported upload size: 10 MB.
 
-```bash
-curl -X POST "http://127.0.0.1:8000/documents/upload" \
-  -F "file=@sample_document.txt" \
-  -F "chunking_strategy=fixed"
-```
+### 3. Chat and Interview Scheduling
 
-### 2. Ask Questions About Documents
+**POST** `/chat/`
 
-**Endpoint**
+Content type: `application/json`
 
-```http
-POST /chat/
-```
-
-**Request body**
+Example request:
 
 ```json
 {
-  "message": "What is Palm Mind AI Assistant?",
+  "message": "What is the uploaded document about?",
   "session_id": "palm-test-001"
 }
 ```
 
-**Example using curl**
+Example response structure:
 
-```bash
-curl -X POST "http://127.0.0.1:8000/chat/" \
-  -H "Content-Type: application/json" \
-  -d "{\"message\":\"What is Palm Mind AI Assistant?\",\"session_id\":\"palm-test-001\"}"
+```json
+{
+  "session_id": "palm-test-001",
+  "answer": "The document explains ...",
+  "sources": []
+}
 ```
 
-The response includes:
-- Session ID
-- Generated answer
-- Retrieved source information
+Use the same `session_id` to continue a conversation. The `sources` array contains retrieved document source information when applicable.
 
-Use the same `session_id` to continue a conversation. If omitted, the API generates a new session ID.
+The same chat endpoint also handles interview scheduling conversations.
 
-### 3. Interview Scheduling
+## Databases and Monitoring
 
-Interview scheduling is handled through the same `/chat/` endpoint.
-
-Example conversation:
-
-```text
-User:
-I want to schedule an interview.
-
-Assistant:
-Sure! May I have your full name?
-
-User:
-John Doe.
-
-Assistant:
-What is your email address?
-
-User:
-john@example.com
-
-Assistant:
-What date and time would you prefer?
-
-User:
-January 15, 2027 at 10:30 AM.
-
-Assistant:
-Please confirm your interview details.
-
-User:
-Yes, confirm.
-
-Assistant:
-Your interview has been successfully scheduled.
-```
-
-The actual conversation will collect any missing information and validate the details before creating the booking.
-
-## Database and Service Access
-
-| Service | Local URL / Port |
+| Service | Address |
 |---|---|
-| FastAPI | http://127.0.0.1:8000 |
-| Swagger | http://127.0.0.1:8000/docs |
-| Qdrant Dashboard | http://localhost:6333/dashboard |
+| FastAPI | http://localhost:8000 |
+| Swagger UI | http://localhost:8000/docs |
 | PostgreSQL | localhost:5433 |
 | Redis | localhost:6379 |
+| Qdrant API | http://localhost:6333 |
+| Qdrant Dashboard | http://localhost:6333/dashboard |
 
-### Inspect PostgreSQL
+PostgreSQL stores document metadata and interview bookings.
 
-```cmd
-docker exec -it palm_mind_postgres psql -U postgres -d palm_mind_db
-```
+Qdrant stores document chunk embeddings and associated payloads.
 
-Useful SQL commands:
-
-```sql
-\dt
-
-SELECT * FROM documents;
-
-SELECT * FROM interview_bookings;
-```
-
-Exit:
-
-```sql
-\q
-```
-
-### Inspect Redis
-
-```cmd
-docker exec -it palm_mind_redis redis-cli
-```
-
-Useful commands:
-
-```redis
-KEYS *
-PING
-```
-
-Inspect a conversation:
-
-```redis
-LRANGE palm_mind:chat:palm-test-001 0 -1
-```
-
-Exit:
-
-```redis
-exit
-```
-
-### Inspect Qdrant
-
-Open:
-
-```text
-http://localhost:6333/dashboard
-```
-
-The vector collection is:
-
-```text
-palm_mind_documents
-```
+Redis stores conversation history and temporary interview booking drafts.
 
 ## Running Tests
 
 Run the complete test suite:
 
 ```bash
-pytest app/tests -v
+pytest -v
 ```
 
-Run individual test modules:
+Run an individual test module:
 
 ```bash
-pytest app/tests/test_chunking.py -v
-
-pytest app/tests/test_embeddings.py -v
-
-pytest app/tests/test_document_processing.py -v
-
 pytest app/tests/test_booking.py -v
-
+pytest app/tests/test_documents.py -v
 pytest app/tests/test_chat.py -v
 ```
 
-Some integration tests require the configured database and infrastructure services to be running.
+## Current Limitations
 
-## Environment Variables
-
-| Variable | Purpose |
-|---|---|
-| `APP_NAME` | Application name |
-| `APP_ENV` | Application environment |
-| `DEBUG` | Debug mode |
-| `GEMINI_API_KEY` | Google Gemini API key |
-| `GEMINI_MODEL` | Gemini model name |
-| `POSTGRES_USER` | PostgreSQL username |
-| `POSTGRES_PASSWORD` | PostgreSQL password |
-| `POSTGRES_DB` | Database name |
-| `POSTGRES_HOST` | PostgreSQL hostname |
-| `POSTGRES_PORT` | PostgreSQL port |
-| `REDIS_HOST` | Redis hostname |
-| `REDIS_PORT` | Redis port |
-| `REDIS_DB` | Redis database number |
-| `QDRANT_HOST` | Qdrant hostname |
-| `QDRANT_PORT` | Qdrant port |
-| `QDRANT_COLLECTION` | Qdrant collection name |
-| `EMBEDDING_MODEL` | Sentence Transformer model |
-| `EMBEDDING_DIMENSION` | Embedding vector dimension |
-| `CHUNK_SIZE` | Chunk size |
-| `CHUNK_OVERLAP` | Chunk overlap |
-| `TOP_K_RESULTS` | Number of retrieved chunks |
-
-For local development, PostgreSQL uses port `5433`. When the API runs inside Docker Compose, it connects to PostgreSQL using the internal port `5432`.
-
-## Important Notes
-
-- The embedding model is downloaded when it is first initialized and requires internet access on first use.
-- PDF text extraction is supported; scanned-document OCR is not currently implemented.
-- Gemini API usage requires a valid API key and may be subject to Google's usage limits.
-- PostgreSQL, Redis, and Qdrant data are persisted using Docker volumes.
-- The application uses environment-based configuration. Keep credentials and secrets out of source control.
+- PDF extraction uses PyMuPDF; scanned PDFs requiring OCR are not supported.
+- Document uploads are limited to 10 MB.
+- The application requires a valid Google Gemini API key for LLM-powered functionality.
+- The embedding model is downloaded when first initialized if it is not already cached.
 
 ## Future Improvements
 
-- OCR support for scanned PDFs.
-- Authentication and user-level document access.
-- Document deletion API.
-- Database migrations managed through Alembic.
-- Production deployment and monitoring.
-- More comprehensive integration and load testing.
+- Add OCR support for scanned documents.
+- Add authentication and user-level document access.
+- Add document deletion and management endpoints.
+- Introduce database migrations into the deployment workflow.
+- Add production monitoring and structured observability.
 
 ## Author
 
-Developed as part of the **Palm Mind Technology Internship Assignment**.
+**Palm Mind Technology Internship Project**
 
-**Project:** Palm Mind AI Assistant
-
-**Purpose:** AI-powered document understanding, conversational RAG, and intelligent interview scheduling.
+Developed as an AI-powered backend application demonstrating document processing, vector search, conversational RAG, session memory, and intelligent interview scheduling.
