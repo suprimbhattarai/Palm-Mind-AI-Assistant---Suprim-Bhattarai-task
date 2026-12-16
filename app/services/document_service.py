@@ -25,8 +25,8 @@ def process_document(
     """
     Extract, chunk, embed and store a document.
 
-    Document metadata is maintained in PostgreSQL.
-    Document chunks and embeddings are stored in Qdrant.
+    PostgreSQL stores document metadata.
+    Qdrant stores document chunks and embeddings.
     """
 
     document = Document(
@@ -40,8 +40,6 @@ def process_document(
     db.add(document)
     db.commit()
     db.refresh(document)
-
-    vectors_stored = False
 
     try:
         extracted_text = extract_text(file_path)
@@ -58,14 +56,15 @@ def process_document(
 
         embeddings = generate_embeddings(chunks)
 
+        if len(embeddings) != len(chunks):
+            raise RuntimeError("Embedding count does not match chunk count.")
+
         stored_count = store_chunks(
             document_id=str(document_id),
             filename=filename,
             chunks=chunks,
             embeddings=embeddings,
         )
-
-        vectors_stored = stored_count > 0
 
         if stored_count != len(chunks):
             raise RuntimeError("Not all document chunks were stored.")
@@ -81,17 +80,22 @@ def process_document(
 
     except Exception as exc:
         db.rollback()
+        try:
+            delete_document_vectors(str(document_id))
+        except Exception:
+            pass
 
-        if vectors_stored:
-            try:
-                delete_document_vectors(str(document_id))
-            except Exception:
-                pass
+        try:
+            failed_document = db.get(Document, document_id)
 
-        document.status = "failed"
-        document.error_message = str(exc)[:2000]
+            if failed_document is not None:
+                failed_document.status = "failed"
+                failed_document.error_message = str(exc)[:2000]
+                failed_document.chunk_count = 0
 
-        db.commit()
-        db.refresh(document)
+                db.commit()
+
+        except Exception:
+            db.rollback()
 
         raise
