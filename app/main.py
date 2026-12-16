@@ -3,6 +3,7 @@ from fastapi import FastAPI
 from app.core.config import settings
 from app.core.database import Base, engine
 from app.routes.documents import router as documents_router
+from app.routes.chat import router as chat_router
 from app.models import Document, InterviewBooking
 
 Base.metadata.create_all(bind=engine)
@@ -16,6 +17,8 @@ app = FastAPI(
 )
 
 app.include_router(documents_router)
+app.include_router(chat_router)
+
 
 @app.get("/", tags=["Health"])
 def root():
@@ -31,5 +34,3 @@ def health_check():
         "status": "healthy",
         "application": settings.APP_NAME,
     }
-
-
