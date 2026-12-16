@@ -137,5 +137,5 @@ def test_chat_returns_500_when_processing_fails(monkeypatch):
 
     assert response.status_code == 500
     assert response.json()["detail"] == (
-        "An error occurred while processing your question."
+        "An error occurred while processing your message."
     )

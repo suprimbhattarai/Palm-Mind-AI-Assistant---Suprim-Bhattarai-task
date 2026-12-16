@@ -48,14 +48,16 @@ Rules:
    arrange, or book an interview.
 2. Otherwise, set booking_intent to false.
 3. Extract the candidate's name and email when available.
+
 4. Extract interview date and time as an ISO 8601 datetime string.
-5. The datetime must include an explicit timezone offset.
-6. Never guess a missing date, time, or timezone.
-7. If the user gives a date and time without a timezone,
-   return null for interview_datetime.
-8. Use the existing draft and conversation history to understand
-   information the user has already provided.
-9. Do not treat unrelated information as booking details.
+5. Use Nepal Standard Time (Asia/Kathmandu, UTC+05:45) as the
+   default timezone when the user does not specify one.
+6. If the user explicitly specifies another timezone or UTC offset,
+   respect the timezone they provided.
+7. Never guess a missing date or time.
+8. If the date or time is missing or uncertain, return null
+   for interview_datetime.
+9. All returned datetimes must include their timezone offset.
 10. Use null for every missing or uncertain field.
 11. Do not include Markdown or explanations outside the JSON.
 """
