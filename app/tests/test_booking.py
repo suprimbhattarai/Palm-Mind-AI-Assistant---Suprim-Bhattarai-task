@@ -168,7 +168,9 @@ def test_booking_confirmation_saves_booking(monkeypatch):
     monkeypatch.setattr(
         booking_service,
         "create_booking",
-        lambda db, booking_details: created_bookings.append(booking_details) or booking,
+        lambda db, booking_details, booking_request_id: (
+            created_bookings.append((booking_details, booking_request_id)) or booking
+        ),
     )
 
     monkeypatch.setattr(
@@ -223,3 +225,70 @@ def test_booking_cancellation_clears_draft(monkeypatch):
     assert "cancelled" in result["answer"]
     assert "No booking was saved" in result["answer"]
     assert cleared_sessions == ["test-session"]
+
+
+def test_repeated_confirmation_reuses_same_booking(monkeypatch):
+    import uuid
+
+    request_id = str(uuid.uuid4())
+
+    draft = {
+        "candidate_name": "John Doe",
+        "candidate_email": "john@example.com",
+        "interview_datetime": FUTURE_DATETIME,
+        "booking_request_id": request_id,
+        "status": "awaiting_confirmation",
+    }
+
+    booking = SimpleNamespace(
+        id="booking-test-123",
+        candidate_name="John Doe",
+        candidate_email="john@example.com",
+        interview_datetime=datetime.fromisoformat(FUTURE_DATETIME),
+    )
+
+    created_bookings = []
+    cleared_sessions = []
+
+    monkeypatch.setattr(
+        booking_service,
+        "get_booking_draft",
+        lambda session_id: draft,
+    )
+
+    def mock_create_booking(db, booking_details, booking_request_id):
+        created_bookings.append(booking_request_id)
+        return booking
+
+    monkeypatch.setattr(
+        booking_service,
+        "create_booking",
+        mock_create_booking,
+    )
+
+    monkeypatch.setattr(
+        booking_service,
+        "clear_booking_draft",
+        lambda session_id: cleared_sessions.append(session_id),
+    )
+
+    first_result = booking_service.handle_booking_message(
+        db=None,
+        session_id="test-session",
+        message="Yes",
+        conversation_history=[],
+    )
+
+    second_result = booking_service.handle_booking_message(
+        db=None,
+        session_id="test-session",
+        message="Yes",
+        conversation_history=[],
+    )
+
+    assert len(created_bookings) == 2
+    assert created_bookings[0] == created_bookings[1]
+    assert str(created_bookings[0]) == request_id
+
+    assert "successfully booked" in first_result["answer"]
+    assert "successfully booked" in second_result["answer"]

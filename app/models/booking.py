@@ -1,8 +1,8 @@
 import uuid
 
-from sqlalchemy import Column, String, DateTime
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
+from sqlalchemy import Column, String, DateTime
 
 from app.core.database import Base
 
@@ -11,6 +11,12 @@ class InterviewBooking(Base):
     __tablename__ = "interview_bookings"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+
+    booking_request_id = Column(
+        UUID(as_uuid=True),
+        unique=True,
+        nullable=True,
+    )
 
     candidate_name = Column(String(255), nullable=False)
     candidate_email = Column(String(255), nullable=False)

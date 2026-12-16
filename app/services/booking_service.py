@@ -1,7 +1,7 @@
-import re
+import uuid
 
 from pydantic import ValidationError
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.models.booking import InterviewBooking
@@ -17,10 +17,21 @@ from app.services.memory_service import (
 def create_booking(
     db: Session,
     booking_details: BookingDetails,
+    booking_request_id: uuid.UUID,
 ) -> InterviewBooking:
-    """Save a validated interview booking to PostgreSQL."""
+    """Create a booking once, reusing an existing booking for repeated requests."""
+
+    existing_booking = (
+        db.query(InterviewBooking)
+        .filter_by(booking_request_id=booking_request_id)
+        .one_or_none()
+    )
+
+    if existing_booking:
+        return existing_booking
 
     booking = InterviewBooking(
+        booking_request_id=booking_request_id,
         candidate_name=booking_details.candidate_name,
         candidate_email=booking_details.candidate_email,
         interview_datetime=booking_details.interview_datetime,
@@ -32,6 +43,21 @@ def create_booking(
         db.commit()
         db.refresh(booking)
         return booking
+
+    except IntegrityError:
+        db.rollback()
+
+        # Another request may have inserted this booking simultaneously.
+        existing_booking = (
+            db.query(InterviewBooking)
+            .filter_by(booking_request_id=booking_request_id)
+            .one_or_none()
+        )
+
+        if existing_booking:
+            return existing_booking
+
+        raise
 
     except SQLAlchemyError:
         db.rollback()
@@ -121,9 +147,24 @@ def handle_booking_message(
     if draft and draft.get("status") == "awaiting_confirmation":
 
         if _is_confirmation(message):
-            booking_details = BookingDetails.model_validate(draft)
-            booking = create_booking(db, booking_details)
+            # Keep the same request ID across retries.
+            try:
+                booking_request_id = uuid.UUID(str(draft.get("booking_request_id")))
+            except (ValueError, TypeError, AttributeError):
+                booking_request_id = uuid.uuid4()
+                draft["booking_request_id"] = str(booking_request_id)
+                save_booking_draft(session_id, draft)
 
+            booking_details = BookingDetails.model_validate(draft)
+
+            booking = create_booking(
+                db=db,
+                booking_details=booking_details,
+                booking_request_id=booking_request_id,
+            )
+
+            # Clear Redis only after PostgreSQL has successfully saved
+            # or retrieved the booking.
             clear_booking_draft(session_id)
 
             return {
@@ -163,8 +204,9 @@ def handle_booking_message(
     if not extracted["booking_intent"]:
         return None
 
-    # Keep previously collected values when Gemini returns null.
+    # Keep previously collected values and the original request ID.
     updated_draft = dict(draft or {})
+    updated_draft.setdefault("booking_request_id", str(uuid.uuid4()))
 
     for field in (
         "candidate_name",
@@ -231,8 +273,11 @@ def handle_booking_message(
             "sources": [],
         }
 
-    # Store normalized validated values and wait for explicit confirmation.
+    # Preserve the request ID because model_dump() only returns schema fields.
+    booking_request_id = updated_draft["booking_request_id"]
+
     updated_draft = validated.model_dump(mode="json")
+    updated_draft["booking_request_id"] = booking_request_id
     updated_draft["status"] = "awaiting_confirmation"
 
     save_booking_draft(session_id, updated_draft)

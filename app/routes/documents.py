@@ -1,3 +1,4 @@
+import logging
 import os
 import tempfile
 import uuid
@@ -9,13 +10,15 @@ from app.core.database import SessionLocal
 from app.schemas.document import DocumentResponse
 from app.services.document_service import process_document
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter(
     prefix="/documents",
     tags=["Documents"],
 )
 
-
 MAX_FILE_SIZE = 10 * 1024 * 1024
+CHUNK_SIZE = 1024 * 1024
 
 ALLOWED_EXTENSIONS = {".pdf", ".txt"}
 
@@ -35,9 +38,10 @@ def upload_document(
     chunking_strategy: str = Form("recursive"),
     db: Session = Depends(get_db),
 ):
-    """Upload and process a PDF or TXT document."""
+    """Upload and process a PDF or TXT document safely."""
 
-    extension = os.path.splitext(file.filename or "")[1].lower()
+    filename = os.path.basename(file.filename or "document")
+    extension = os.path.splitext(filename)[1].lower()
 
     if extension not in ALLOWED_EXTENSIONS:
         raise HTTPException(
@@ -55,34 +59,60 @@ def upload_document(
     temp_path = None
 
     try:
-        file_content = file.file.read()
-
-        if not file_content:
-            raise HTTPException(
-                status_code=400,
-                detail="Uploaded file is empty.",
-            )
-
-        if len(file_content) > MAX_FILE_SIZE:
-            raise HTTPException(
-                status_code=413,
-                detail="Maximum upload size is 10 MB.",
-            )
+        total_size = 0
+        first_bytes = b""
 
         with tempfile.NamedTemporaryFile(
             delete=False,
             suffix=extension,
         ) as temp_file:
-            temp_file.write(file_content)
             temp_path = temp_file.name
+
+            while True:
+                chunk = file.file.read(CHUNK_SIZE)
+
+                if not chunk:
+                    break
+
+                total_size += len(chunk)
+
+                if total_size > MAX_FILE_SIZE:
+                    raise HTTPException(
+                        status_code=413,
+                        detail="Maximum upload size is 10 MB.",
+                    )
+
+                if len(first_bytes) < 1024:
+                    first_bytes += chunk[: 1024 - len(first_bytes)]
+
+                temp_file.write(chunk)
+
+        if total_size == 0:
+            raise HTTPException(
+                status_code=400,
+                detail="Uploaded file is empty.",
+            )
+
+        # Verify that the content matches the declared extension.
+        if extension == ".pdf" and b"%PDF-" not in first_bytes:
+            raise HTTPException(
+                status_code=400,
+                detail="The uploaded file does not contain a valid PDF header.",
+            )
+
+        if extension == ".txt" and b"\x00" in first_bytes:
+            raise HTTPException(
+                status_code=400,
+                detail="The uploaded TXT file appears to contain binary data.",
+            )
 
         document = process_document(
             db=db,
             document_id=document_id,
             file_path=temp_path,
-            filename=os.path.basename(file.filename or "document"),
+            filename=filename,
             file_type=extension.lstrip("."),
-            file_size=len(file_content),
+            file_size=total_size,
             chunking_strategy=chunking_strategy,
         )
 
@@ -91,14 +121,25 @@ def upload_document(
     except HTTPException:
         raise
 
-    except Exception as exc:
+    except Exception:
+        logger.exception(
+            "Document processing failed for file: %s",
+            filename,
+        )
+
         raise HTTPException(
             status_code=500,
-            detail=f"Document processing failed: {str(exc)}",
-        ) from exc
+            detail="Document processing failed. Please try again.",
+        ) from None
 
     finally:
         if temp_path and os.path.exists(temp_path):
-            os.remove(temp_path)
+            try:
+                os.remove(temp_path)
+            except OSError:
+                logger.exception(
+                    "Could not remove temporary file: %s",
+                    temp_path,
+                )
 
         file.file.close()

@@ -80,7 +80,7 @@ def test_upload_pdf_success(client, monkeypatch):
         files={
             "file": (
                 "sample.pdf",
-                b"Fake PDF content for mocked API testing.",
+                b"%PDF-1.4\nFake PDF content for mocked API testing.",
                 "application/pdf",
             )
         },
