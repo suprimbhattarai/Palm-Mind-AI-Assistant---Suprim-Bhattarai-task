@@ -2,11 +2,91 @@
 
 An AI-powered document intelligence and conversational assistant developed as part of the **Palm Mind Technology Internship Assignment**.
 
-Palm Mind AI Assistant combines document ingestion, Retrieval-Augmented Generation (RAG), conversational memory, and intelligent interview scheduling into a full-stack application.
+Palm Mind AI Assistant is a full-stack application that combines document ingestion, Retrieval-Augmented Generation (RAG), conversational memory, and intelligent interview scheduling.
 
-The project consists of a **Python FastAPI backend** and a **React frontend**, integrated with Google Gemini, Sentence Transformers, Qdrant, PostgreSQL, and Redis.
+Built with **Python, FastAPI, React, Google Gemini, Sentence Transformers, Qdrant, PostgreSQL, and Redis**, the application enables users to upload documents, interact with their contents through an AI assistant, maintain contextual conversations, and schedule interviews using natural language.
 
-The primary objective was to build a functional, modular, and production-oriented AI backend that can process documents, answer questions using their contents, maintain conversational context, and intelligently manage interview bookings.
+---
+
+# Application Preview
+
+## Dashboard
+
+The dashboard provides an overview of application activity, including uploaded documents, conversations, interview bookings, and infrastructure service status.
+
+![Dashboard](docs/screenshots/dashboard.png)
+
+## Document Management
+
+Upload PDF and TXT documents, choose a chunking strategy, monitor processing status, and manage documents stored in the knowledge base.
+
+![Document Management](docs/screenshots/documents.png)
+
+## AI Chat Assistant
+
+Interact with the AI assistant, ask questions about uploaded documents, and receive context-aware responses.
+
+![AI Chat Assistant](docs/screenshots/chat.png)
+
+## Retrieval-Augmented Generation
+
+View retrieved document sources used by the RAG pipeline to generate contextually relevant answers.
+
+![RAG Sources](docs/screenshots/rag-sources.png)
+
+## Intelligent Interview Scheduling
+
+The AI assistant identifies interview scheduling intent, collects candidate information, asks follow-up questions, and requests confirmation before creating bookings.
+
+![Interview Scheduling](docs/screenshots/interview-scheduling.png)
+
+## Interview Booking Management
+
+View confirmed interview appointments and manage booking cancellations.
+
+![Interview Bookings](docs/screenshots/bookings.png)
+
+## FastAPI Swagger Documentation
+
+Explore and interactively test backend REST API endpoints through Swagger UI.
+
+![Swagger Documentation](docs/screenshots/swagger.png)
+
+---
+
+# Database and Infrastructure Preview
+
+The following screenshots demonstrate the application's database integrations and data persistence.
+
+## PostgreSQL – Document Records
+
+Stores document metadata, processing status, file information, and chunk counts.
+
+![PostgreSQL Documents](docs/screenshots/postgres-documents.png)
+
+## PostgreSQL – Interview Bookings
+
+Stores confirmed interview appointments and candidate information.
+
+![PostgreSQL Bookings](docs/screenshots/postgres-bookings.png)
+
+## Redis – Conversation History
+
+Maintains session-based conversation history to support multi-turn interactions.
+
+![Redis Conversation History](docs/screenshots/redis-chat-history.png)
+
+## Redis – Interview Booking Draft
+
+Temporarily stores incomplete booking information while the assistant collects candidate details.
+
+![Redis Booking Draft](docs/screenshots/redis-booking-draft.png)
+
+## Qdrant – Vector Database
+
+Stores document chunk embeddings and associated metadata for semantic similarity search.
+
+![Qdrant Vector Database](docs/screenshots/qdrant.png)
 
 ---
 
@@ -14,8 +94,7 @@ The primary objective was to build a functional, modular, and production-oriente
 
 - [Project Overview](#project-overview)
 - [Assignment Objectives](#assignment-objectives)
-- [Application Screenshots](#application-screenshots)
-- [Features Implemented](#features-implemented)
+- [Features](#features)
 - [Technology Stack](#technology-stack)
 - [System Architecture](#system-architecture)
 - [RAG Pipeline](#rag-pipeline)
@@ -23,7 +102,7 @@ The primary objective was to build a functional, modular, and production-oriente
 - [Installation and Setup](#installation-and-setup)
 - [Running the Application](#running-the-application)
 - [API Documentation](#api-documentation)
-- [Database and Storage](#database-and-storage)
+- [Database and Infrastructure](#database-and-infrastructure)
 - [Testing](#testing)
 - [Security and Validation](#security-and-validation)
 - [Current Limitations](#current-limitations)
@@ -34,40 +113,29 @@ The primary objective was to build a functional, modular, and production-oriente
 
 # Project Overview
 
-Palm Mind AI Assistant is designed to demonstrate how modern AI technologies can be integrated into a practical backend application.
+Palm Mind AI Assistant demonstrates how modern AI technologies can be integrated into a practical, modular backend application.
 
-Users can upload PDF and TXT documents, which are processed into smaller chunks and converted into vector embeddings. These embeddings are stored in Qdrant, allowing the application to retrieve relevant information when users ask questions.
+The application provides two primary capabilities:
 
-Google Gemini generates answers using the retrieved document context and conversation history. Redis maintains session-based conversational memory, while PostgreSQL stores document metadata and interview booking records.
+1. **Document Intelligence:** Users can upload PDF and TXT documents, extract their text, split the content into smaller chunks, generate vector embeddings, and store them in Qdrant.
+2. **Conversational AI:** Users can ask questions about uploaded documents and receive context-aware answers generated by Google Gemini using retrieved document content and conversation history.
 
-A React frontend provides an interface for interacting with the backend functionalities.
+The application also includes an intelligent interview scheduling system that uses natural-language understanding to collect candidate information and manage interview bookings.
 
-The application includes:
-
-- Document upload and management.
-- Two selectable document chunking strategies.
-- Semantic search using vector embeddings.
-- Context-aware AI conversations.
-- Session-based conversational memory.
-- AI-powered interview scheduling.
-- Interview booking management.
-- Dashboard statistics and service status.
-- API documentation through Swagger UI.
-
----
+A React frontend provides an interactive interface for accessing these functionalities.
 
 # Assignment Objectives
 
-The internship assignment focused on developing two major REST API functionalities.
+The internship assignment primarily focused on implementing two major REST API functionalities.
 
 ## 1. Document Ingestion API
 
-The objective was to develop an API capable of accepting PDF and TXT documents, extracting their text, processing the content, generating embeddings, and storing the resulting vectors.
+Develop an API capable of accepting documents, extracting their content, generating embeddings, and storing the resulting vectors.
 
-The implementation includes:
+Implemented functionality:
 
-- PDF and TXT file uploads.
-- Text extraction using PyMuPDF.
+- PDF and TXT document uploads.
+- PDF text extraction using PyMuPDF.
 - Fixed-Size Chunking.
 - Recursive Character Chunking.
 - Embedding generation using Sentence Transformers.
@@ -77,11 +145,11 @@ The implementation includes:
 
 ## 2. Conversational RAG API
 
-The objective was to build a conversational API that answers questions using previously uploaded documents.
+Develop a conversational API capable of answering questions using previously uploaded documents.
 
-The implementation includes:
+Implemented functionality:
 
-- Similarity search through Qdrant.
+- Semantic similarity search through Qdrant.
 - Retrieval of relevant document chunks.
 - Context-aware prompt construction.
 - Google Gemini response generation.
@@ -89,115 +157,33 @@ The implementation includes:
 - Redis-based session memory.
 - Multi-turn conversations.
 
-The RAG pipeline was implemented manually without using LangChain's `RetrievalQAChain`.
+The RAG pipeline was implemented manually without relying on LangChain's `RetrievalQAChain`.
 
 ## 3. Additional Application Functionality
 
-Beyond the core document ingestion and conversational RAG requirements, the application also includes:
+Beyond the core assignment requirements, the application includes:
 
-- Intelligent interview scheduling through natural language.
+- AI-powered interview scheduling.
 - Candidate information extraction and validation.
-- Booking confirmation workflow.
-- PostgreSQL interview booking management.
+- Multi-step booking conversations.
+- Explicit booking confirmation.
+- PostgreSQL booking management.
 - Booking cancellation.
 - React-based frontend.
-- Dashboard statistics and service connectivity indicators.
+- Dashboard statistics.
+- Infrastructure connectivity indicators.
 - Docker-based infrastructure configuration.
 
 ---
 
-# Application Screenshots
-
-The following screenshots demonstrate the implemented frontend features and the underlying database integrations.
-
-## 1. Dashboard
-
-The dashboard provides an overview of the application, including document counts, conversation statistics, interview bookings, and infrastructure service status.
-
-![Dashboard](docs/screenshots/dashboard.png)
-
-## 2. Document Management
-
-Users can upload PDF and TXT documents, select a chunking strategy, monitor processing status, view document metadata, and delete uploaded documents.
-
-![Document Management](docs/screenshots/documents.png)
-
-## 3. AI Chat Assistant
-
-The chat interface allows users to interact with Palm Mind AI Assistant, ask questions, and receive AI-generated responses.
-
-![AI Chat](docs/screenshots/chat.png)
-
-## 4. Retrieval-Augmented Generation
-
-The RAG functionality retrieves relevant document chunks from Qdrant and provides source information alongside the generated response.
-
-![RAG Sources](docs/screenshots/rag-sources.png)
-
-## 5. Intelligent Interview Scheduling
-
-The AI assistant can recognize interview scheduling requests, collect candidate information, ask follow-up questions, and request confirmation before creating a booking.
-
-![Interview Scheduling](docs/screenshots/interview-scheduling.png)
-
-## 6. Interview Booking Management
-
-The bookings page displays stored interview appointments and provides the ability to cancel bookings.
-
-![Interview Bookings](docs/screenshots/bookings.png)
-
-## 7. FastAPI Swagger Documentation
-
-Swagger UI provides interactive documentation for testing and exploring the backend REST API endpoints.
-
-![Swagger API Documentation](docs/screenshots/swagger.png)
-
----
-
-# Database and Infrastructure Screenshots
-
-The following screenshots demonstrate that application data is stored in the corresponding infrastructure services.
-
-## 1. PostgreSQL – Document Records
-
-PostgreSQL stores document metadata, including document IDs, filenames, file types, file sizes, processing statuses, chunk counts, and timestamps.
-
-![PostgreSQL Document Records](docs/screenshots/postgres-documents.png)
-
-## 2. PostgreSQL – Interview Bookings
-
-Confirmed interview bookings are stored in PostgreSQL, including candidate details, interview date and time, booking status, and timestamps.
-
-![PostgreSQL Interview Bookings](docs/screenshots/postgres-bookings.png)
-
-## 3. Redis – Conversation History
-
-Redis maintains session-based conversation history, allowing the assistant to preserve context across multiple messages.
-
-![Redis Conversation History](docs/screenshots/redis-chat-history.png)
-
-## 4. Redis – Interview Booking Draft
-
-Redis temporarily stores incomplete interview booking information while the assistant collects the required candidate details.
-
-![Redis Booking Draft](docs/screenshots/redis-booking-draft.png)
-
-## 5. Qdrant – Vector Storage
-
-Qdrant stores document chunk embeddings and associated payload information used for semantic similarity search.
-
-![Qdrant Vector Database](docs/screenshots/qdrant.png)
-
----
-
-# Features Implemented
+# Features
 
 ## 1. Document Ingestion and Management
 
 - Upload PDF and TXT documents.
 - Extract PDF text using PyMuPDF.
 - Support Fixed-Size and Recursive Character Chunking.
-- Generate 384-dimensional embeddings.
+- Generate 384-dimensional vector embeddings.
 - Use the `all-MiniLM-L6-v2` Sentence Transformers model.
 - Store document chunks and embeddings in Qdrant.
 - Store document metadata in PostgreSQL using SQLAlchemy.
@@ -209,12 +195,12 @@ Qdrant stores document chunk embeddings and associated payload information used 
 ## 2. Conversational RAG
 
 - Accept natural-language questions through the chat API.
-- Convert questions into embeddings.
+- Convert questions into vector embeddings.
 - Retrieve relevant document chunks using Qdrant similarity search.
 - Combine retrieved context with the user's question.
 - Include previous conversation messages in prompt construction.
 - Generate context-aware answers through Google Gemini.
-- Return relevant document sources with responses.
+- Return relevant document sources alongside responses.
 - Implement retrieval and prompt construction manually.
 
 ## 3. Conversational Memory
@@ -231,9 +217,9 @@ Qdrant stores document chunk embeddings and associated payload information used 
 - Detect interview scheduling intent using Google Gemini.
 - Extract candidate information from natural-language messages.
 - Collect candidate name, email, interview date, and time.
-- Ask follow-up questions for missing information.
+- Ask follow-up questions when information is missing.
 - Validate extracted information using Pydantic.
-- Validate email and interview date/time.
+- Validate email addresses and interview date/time.
 - Request explicit confirmation before saving bookings.
 - Store confirmed bookings in PostgreSQL.
 - Implement idempotency protection against duplicate bookings.
@@ -243,16 +229,14 @@ Qdrant stores document chunk embeddings and associated payload information used 
 ## 5. Dashboard
 
 - Display uploaded document statistics.
-- Display conversation counts.
+- Display conversation statistics.
 - Display interview booking statistics.
 - Show infrastructure connectivity information.
 - Retrieve statistics from the backend dashboard API.
 
 ## 6. Frontend Application
 
-The frontend was developed using React and Vite.
-
-It includes four main pages:
+The frontend is developed using React and Vite.
 
 | Page | Functionality |
 |---|---|
@@ -261,13 +245,13 @@ It includes four main pages:
 | Chat | Conversational RAG and interview scheduling |
 | Bookings | Interview booking listing and cancellation |
 
-Additional frontend functionality includes:
+Additional frontend functionality:
 
 - Axios-based API communication.
 - Markdown rendering for AI responses.
-- Display of retrieved document sources.
+- Display retrieved document sources.
 - Loading and error states.
-- Conversation session persistence in browser local storage.
+- Conversation session persistence using browser local storage.
 - Copy and regenerate response controls.
 - Responsive chat interface.
 
@@ -281,7 +265,7 @@ Additional frontend functionality includes:
 | Backend Framework | FastAPI |
 | Frontend | React |
 | Frontend Build Tool | Vite |
-| Programming Language | JavaScript |
+| Frontend Language | JavaScript |
 | LLM | Google Gemini API |
 | Embedding Framework | Sentence Transformers |
 | Embedding Model | all-MiniLM-L6-v2 |
@@ -301,51 +285,53 @@ Additional frontend functionality includes:
 
 # System Architecture
 
+The application follows a modular architecture that separates API endpoints, business logic, data processing, and infrastructure integrations.
+
 ```text
-                       USER
-                         |
-                         v
-                  REACT FRONTEND
-                         |
-                         v
-                  FASTAPI BACKEND
-                         |
-          +--------------+--------------+
-          |              |              |
-          v              v              v
-     DOCUMENT API     CHAT API      BOOKINGS API
-          |              |              |
-          v              |              |
-    TEXT EXTRACTION      |              |
-          |              |              |
-          v              |              |
-       CHUNKING           |              |
-          |              |              |
-          v              |              |
-      EMBEDDINGS          |              |
-          |              |              |
-          v              v              v
-       QDRANT          RAG SERVICE    POSTGRESQL
-          |              |
-          |        +-----+------+
-          |        |            |
-          v        v            v
-     VECTOR      REDIS        GEMINI
-     SEARCH      MEMORY        API
-                    |
-                    v
-             CHAT HISTORY
-             BOOKING DRAFTS
+                         USER
+                           |
+                           v
+                    REACT FRONTEND
+                           |
+                           v
+                    FASTAPI BACKEND
+                           |
+             +-------------+-------------+
+             |             |             |
+             v             v             v
+        DOCUMENT API    CHAT API    BOOKINGS API
+             |             |             |
+             v             |             |
+       TEXT EXTRACTION     |             |
+             |             |             |
+             v             |             |
+          CHUNKING          |             |
+             |             |             |
+             v             |             |
+         EMBEDDINGS         |             |
+             |             |             |
+             v             v             v
+          QDRANT        RAG SERVICE   POSTGRESQL
+             |             |
+             |        +----+-----+
+             |        |          |
+             v        v          v
+         VECTOR     REDIS      GEMINI
+         SEARCH     MEMORY       API
+                       |
+                       v
+                CHAT HISTORY
+                BOOKING DRAFTS
 ```
 
-### Storage Responsibilities
+## Storage Responsibilities
 
 | Service | Responsibility |
 |---|---|
 | PostgreSQL | Document metadata and interview bookings |
 | Qdrant | Document chunk embeddings and vector payloads |
 | Redis | Conversation history and temporary booking drafts |
-| Gemini | Natural-language understanding and answer generation |
+| Google Gemini | Natural-language understanding and answer generation |
 | Sentence Transformers | Text and query embedding generation |
 
 ---
@@ -358,7 +344,7 @@ The retrieval and generation workflow is:
 
 1. The user sends a question through the React chat interface.
 2. FastAPI receives the request.
-3. The backend retrieves the conversation history from Redis.
+3. The backend retrieves conversation history from Redis.
 4. Sentence Transformers converts the question into a vector embedding.
 5. Qdrant performs similarity search against stored document embeddings.
 6. The backend retrieves the most relevant document chunks.
@@ -367,7 +353,7 @@ The retrieval and generation workflow is:
 9. The user message and assistant response are stored in Redis.
 10. FastAPI returns the answer and retrieved document sources to the frontend.
 
-The RAG workflow is implemented manually without using `RetrievalQAChain`.
+The entire retrieval and generation workflow is implemented manually without using `RetrievalQAChain`.
 
 ---
 
@@ -510,11 +496,6 @@ Navigate to the frontend directory:
 
 ```bash
 cd frontend
-```
-
-Install the Node.js packages:
-
-```bash
 npm install
 ```
 
@@ -528,9 +509,7 @@ cd ..
 
 Create a `.env` file in the project root using `.env.example` as a reference.
 
-Configure the required variables according to your `app/core/config.py` implementation.
-
-Example:
+Example configuration:
 
 ```env
 APP_NAME=Palm Mind AI Assistant
@@ -562,7 +541,7 @@ CHUNK_OVERLAP=50
 TOP_K_RESULTS=5
 ```
 
-**Important:** The variable names and values must match the actual configuration used by the application. Never commit your `.env` file or publish API keys.
+**Important:** Ensure that the variable names and values match the actual configuration in `app/core/config.py`. Never commit your `.env` file or publish API keys.
 
 ## 6. Start Infrastructure Services
 
@@ -574,7 +553,7 @@ From the project root:
 docker compose up -d postgres redis qdrant
 ```
 
-Check the running containers:
+Verify the running containers:
 
 ```bash
 docker compose ps
@@ -584,11 +563,11 @@ docker compose ps
 
 # Running the Application
 
-The backend and frontend run separately during local development.
+The backend and frontend can run separately during local development.
 
 ## 1. Start the Backend
 
-Open a terminal in the project root and activate the virtual environment:
+Activate the virtual environment:
 
 ```cmd
 venv\Scripts\activate
@@ -602,26 +581,26 @@ uvicorn app.main:app --reload
 
 Backend:
 
-http://127.0.0.1:8000
+`http://127.0.0.1:8000`
 
 Swagger documentation:
 
-http://127.0.0.1:8000/docs
+`http://127.0.0.1:8000/docs`
 
 ## 2. Start the Frontend
 
-Open a second terminal:
+Open another terminal:
 
-```cmd
+```bash
 cd frontend
 npm run dev
 ```
 
 Open the frontend address displayed by Vite, usually:
 
-http://localhost:5173
+`http://localhost:5173`
 
-## 3. Run the Complete Application with Docker Compose
+## 3. Run the Application Using Docker Compose
 
 To build and start the configured Docker services:
 
@@ -651,7 +630,7 @@ docker compose down
 
 # API Documentation
 
-FastAPI provides interactive API documentation.
+FastAPI automatically generates interactive API documentation.
 
 | Documentation | URL |
 |---|---|
@@ -724,11 +703,11 @@ Example response structure:
 }
 ```
 
-Use the same `session_id` to continue a conversation.
+Use the same `session_id` to continue an existing conversation.
 
 The `sources` array contains retrieved document source information when applicable.
 
-The same endpoint also handles interview scheduling conversations.
+The same endpoint also supports natural-language interview scheduling conversations.
 
 ## 4. Retrieve Interview Bookings
 
@@ -768,7 +747,7 @@ It stores:
 - Interview dates and times.
 - Booking status and timestamps.
 
-SQLAlchemy is used for database interaction and ORM model management.
+SQLAlchemy handles database interaction and ORM model management.
 
 ## Redis
 
@@ -781,7 +760,7 @@ It stores:
 - Conversation session history.
 - Temporary interview booking drafts.
 
-Redis TTL is used to expire inactive session data.
+Redis TTL automatically expires inactive session data.
 
 ## Qdrant
 
@@ -850,13 +829,16 @@ The application includes several validation and reliability measures:
 
 # Future Improvements
 
+Potential improvements include:
+
 - Add OCR support for scanned PDF documents.
 - Implement authentication and authorization.
-- Add user-level document and conversation isolation.
-- Introduce Alembic database migrations.
+- Introduce user-level document and conversation isolation.
+- Add Alembic database migrations.
 - Improve production logging and monitoring.
-- Add deployment automation.
-- Improve scalability and background document processing.
+- Implement deployment automation.
+- Improve scalability through background document processing.
+- Add more advanced document retrieval and ranking strategies.
 
 ---
 
@@ -868,4 +850,4 @@ The application includes several validation and reliability measures:
 
 Developed as a full-stack AI application demonstrating document ingestion, embedding generation, vector search, Retrieval-Augmented Generation, conversational memory, and intelligent interview scheduling.
 
-The project demonstrates practical integration of modern AI technologies with backend development, database management, API design, and frontend development.
+The project demonstrates practical integration of modern AI technologies with backend development, database management, REST API design, and frontend development.
