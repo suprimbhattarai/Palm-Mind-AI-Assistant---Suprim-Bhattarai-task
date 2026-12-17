@@ -454,7 +454,6 @@ export default function Chat() {
         </form>
 
         <p className="chat-disclaimer">
-          <Sparkles size={12} />
           AI-generated responses may contain inaccuracies.
         </p>
       </section>
