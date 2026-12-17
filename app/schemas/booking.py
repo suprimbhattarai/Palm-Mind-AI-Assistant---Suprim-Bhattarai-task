@@ -2,6 +2,7 @@ import re
 from datetime import datetime, timezone
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+from uuid import UUID
 
 
 class BookingDetails(BaseModel):
@@ -61,7 +62,7 @@ class BookingResponse(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
-    id: str
+    id: UUID
     candidate_name: str
     candidate_email: str
     interview_datetime: datetime

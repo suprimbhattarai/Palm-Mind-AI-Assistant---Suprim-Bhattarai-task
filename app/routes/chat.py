@@ -1,3 +1,4 @@
+import logging
 from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException
@@ -12,6 +13,8 @@ from app.services.memory_service import (
     save_message,
 )
 from app.services.booking_service import handle_booking_message
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/chat",
@@ -63,27 +66,31 @@ def chat(request: ChatRequest):
         )
 
     except RedisError as exc:
+        logger.exception("Redis error while processing chat message")
         raise HTTPException(
             status_code=503,
             detail="Conversation memory is temporarily unavailable.",
         ) from exc
 
     except SQLAlchemyError as exc:
+        logger.exception("Database error while processing chat message")
         raise HTTPException(
             status_code=500,
             detail="A database error occurred while processing the request.",
         ) from exc
 
     except ValueError as exc:
+        logger.exception("Validation error while processing chat message")
         raise HTTPException(
             status_code=400,
             detail=str(exc),
         ) from exc
 
     except Exception as exc:
+        logger.exception("Unexpected error while processing chat message")
         raise HTTPException(
             status_code=500,
-            detail="An error occurred while processing your message.",
+            detail=str(exc),
         ) from exc
 
     finally:

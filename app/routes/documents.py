@@ -5,6 +5,11 @@ import uuid
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy.orm import Session
+from app.models.document import Document
+from uuid import UUID
+
+from app.models.document import Document
+from app.services.vector_service import delete_document_vectors
 
 from app.core.database import SessionLocal
 from app.schemas.document import DocumentResponse
@@ -143,3 +148,69 @@ def upload_document(
                 )
 
         file.file.close()
+
+
+@router.get("/", response_model=list[DocumentResponse])
+def list_documents(db: Session = Depends(get_db)):
+    """Return all uploaded documents, newest first."""
+
+    try:
+        documents = db.query(Document).order_by(Document.created_at.desc()).all()
+        return documents
+
+    except Exception:
+        logger.exception("Failed to retrieve documents")
+        raise HTTPException(
+            status_code=500,
+            detail="Could not retrieve documents.",
+        ) from None
+
+
+@router.delete("/{document_id}")
+def delete_document(
+    document_id: UUID,
+    db: Session = Depends(get_db),
+):
+    """Delete a document and its associated Qdrant vectors."""
+
+    document = db.get(Document, document_id)
+
+    if document is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Document not found.",
+        )
+
+    try:
+        # Delete vectors first so database metadata is preserved
+        # if Qdrant is unavailable.
+        delete_document_vectors(str(document_id))
+
+        filename = document.filename
+
+        db.delete(document)
+        db.commit()
+
+        logger.info("Deleted document: %s (%s)", filename, document_id)
+
+        return {
+            "message": "Document deleted successfully.",
+            "document_id": str(document_id),
+            "filename": filename,
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception:
+        db.rollback()
+
+        logger.exception(
+            "Failed to delete document: %s",
+            document_id,
+        )
+
+        raise HTTPException(
+            status_code=500,
+            detail="Document deletion failed. Please try again.",
+        ) from None
